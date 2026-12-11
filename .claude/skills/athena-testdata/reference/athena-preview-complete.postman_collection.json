@@ -1,0 +1,4516 @@
+{
+  "info": {
+    "name": "Athena Preview - COMPLETE (1959031)",
+    "description": "Full athenahealth Preview collection for practice 1959031.\n\nFolders 00-06: hand-built, chained, Preview-ready workflow (auth, patients, full appointment lifecycle incl. freeze/unfreeze, insurance, claims, privacy).\nFolder 07: additional athenaOne REST endpoints derived from athena OpenAPI definitions (api-evangelist refined specs).\nFolder 08: FHIR R4 + Subscriptions endpoints (different base: {{fhirBase}}).\n\nNOTE: athenahealth does not publish a single complete OpenAPI spec for the proprietary athenaOne REST API, so folders 07/08 are the union of the available community/FHIR specs - representative, not exhaustive. Request bodies in 07/08 are stubs; fill per the docs (docs.athenahealth.com/api).\n\nSETUP: set clientId/clientSecret in Variables, run 00 Auth > Get Token first.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://api.preview.platform.athenahealth.com"
+    },
+    {
+      "key": "practiceid",
+      "value": "1959031"
+    },
+    {
+      "key": "clientId",
+      "value": ""
+    },
+    {
+      "key": "clientSecret",
+      "value": ""
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "departmentid",
+      "value": "62"
+    },
+    {
+      "key": "providerid",
+      "value": "71"
+    },
+    {
+      "key": "appointmenttypeid",
+      "value": "1288"
+    },
+    {
+      "key": "reasonid",
+      "value": "-1"
+    },
+    {
+      "key": "appointmentdate",
+      "value": "10/01/2026"
+    },
+    {
+      "key": "appointmenttime",
+      "value": "10:30"
+    },
+    {
+      "key": "appointmentid",
+      "value": ""
+    },
+    {
+      "key": "newappointmentid",
+      "value": ""
+    },
+    {
+      "key": "patientid",
+      "value": ""
+    },
+    {
+      "key": "insuranceid",
+      "value": ""
+    },
+    {
+      "key": "claimid",
+      "value": ""
+    },
+    {
+      "key": "dob",
+      "value": "01/15/1990"
+    },
+    {
+      "key": "firstname",
+      "value": "Test"
+    },
+    {
+      "key": "lastname",
+      "value": "Testpatient"
+    },
+    {
+      "key": "mobile",
+      "value": "9170001234"
+    },
+    {
+      "key": "fhirBase",
+      "value": "{{baseUrl}}/fhir/r4"
+    },
+    {
+      "key": "encounterid",
+      "value": ""
+    },
+    {
+      "key": "documentid",
+      "value": ""
+    },
+    {
+      "key": "id",
+      "value": ""
+    },
+    {
+      "key": "insurancepackageid",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "00 Auth",
+      "item": [
+        {
+          "name": "Get Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var j = pm.response.json();",
+                  "if (j.access_token) {",
+                  "  pm.collectionVariables.set('accessToken', j.access_token);",
+                  "  console.log('Saved accessToken; scope:', j.scope, 'expires_in:', j.expires_in);",
+                  "} else { console.log('No access_token', j); }",
+                  "pm.test('got token', function () { pm.expect(j.access_token).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{clientId}}"
+                },
+                {
+                  "key": "password",
+                  "value": "{{clientSecret}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials"
+                },
+                {
+                  "key": "scope",
+                  "value": "athena/service/Athenanet.MDP.*"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/oauth2/v1/token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "oauth2",
+                "v1",
+                "token"
+              ]
+            },
+            "description": "Client-credentials OAuth. Basic auth = clientId:clientSecret. Saves {{accessToken}}."
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 Reference",
+      "item": [
+        {
+          "name": "Departments",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/departments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "departments"
+              ]
+            },
+            "description": "List departments (departmentid, providergroupid, name)."
+          }
+        },
+        {
+          "name": "Providers (by dept)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/providers?departmentid={{departmentid}}&showallproviderids=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "providers"
+              ],
+              "query": [
+                {
+                  "key": "departmentid",
+                  "value": "{{departmentid}}"
+                },
+                {
+                  "key": "showallproviderids",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "List providers (providerid + providergrouplist + billable). Provider must be in the dept's provider group."
+          }
+        },
+        {
+          "name": "Appointment Types",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/appointmenttypes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "appointmenttypes"
+              ]
+            },
+            "description": "List appointment type ids/names/durations."
+          }
+        },
+        {
+          "name": "Appointment Reasons",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/patientappointmentreasons?departmentid={{departmentid}}&providerid={{providerid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "patientappointmentreasons"
+              ],
+              "query": [
+                {
+                  "key": "departmentid",
+                  "value": "{{departmentid}}"
+                },
+                {
+                  "key": "providerid",
+                  "value": "{{providerid}}"
+                }
+              ]
+            },
+            "description": "Patient-facing appointment reasons (reasonid maps to an underlying appointment type). Use /newpatient or /existingpatient to filter."
+          }
+        },
+        {
+          "name": "Insurance Packages (search)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/insurancepackages?searchvalue=aetna&insuranceplanname=aetna&memberid=W123456789&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "insurancepackages"
+              ],
+              "query": [
+                {
+                  "key": "searchvalue",
+                  "value": "aetna"
+                },
+                {
+                  "key": "insuranceplanname",
+                  "value": "aetna",
+                  "description": "required by preview"
+                },
+                {
+                  "key": "memberid",
+                  "value": "W123456789",
+                  "description": "required by preview"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Find insurancepackageid for adding patient insurance. [verified: preview also requires insuranceplanname + memberid]."
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Patients",
+      "item": [
+        {
+          "name": "Create Patient",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var j = pm.response.json();",
+                  "var id = Array.isArray(j) ? (j[0] && j[0].patientid) : j.patientid;",
+                  "if (id) { pm.collectionVariables.set('patientid', id); console.log('patientid =', id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "departmentid",
+                  "value": "{{departmentid}}"
+                },
+                {
+                  "key": "firstname",
+                  "value": "{{firstname}}"
+                },
+                {
+                  "key": "lastname",
+                  "value": "{{lastname}}"
+                },
+                {
+                  "key": "dob",
+                  "value": "{{dob}}",
+                  "description": "MM/DD/YYYY"
+                },
+                {
+                  "key": "sex",
+                  "value": "M"
+                },
+                {
+                  "key": "mobilephone",
+                  "value": "{{mobile}}",
+                  "description": "Valid NANP - no 555, no leading 0/1"
+                },
+                {
+                  "key": "email",
+                  "value": "",
+                  "description": "optional",
+                  "disabled": true
+                },
+                {
+                  "key": "address1",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "city",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "state",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "zip",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/patients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "patients"
+              ]
+            },
+            "description": "Create a patient (required: firstname, lastname, dob, departmentid, >=1 phone). Does backend best-match dedupe. Saves {{patientid}}."
+          }
+        },
+        {
+          "name": "Search Patient (best match)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/patients?firstname={{firstname}}&lastname={{lastname}}&dob={{dob}}&departmentid={{departmentid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "patients"
+              ],
+              "query": [
+                {
+                  "key": "firstname",
+                  "value": "{{firstname}}"
+                },
+                {
+                  "key": "lastname",
+                  "value": "{{lastname}}"
+                },
+                {
+                  "key": "dob",
+                  "value": "{{dob}}"
+                },
+                {
+                  "key": "departmentid",
+                  "value": "{{departmentid}}"
+                }
+              ]
+            },
+            "description": "Search existing patients by demographics."
+          }
+        },
+        {
+          "name": "Get Patient",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/patients/{{patientid}}?showinsurance=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "patients",
+                "{{patientid}}"
+              ],
+              "query": [
+                {
+                  "key": "showinsurance",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Read a single patient."
+          }
+        },
+        {
+          "name": "Update Patient",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "mobilephone",
+                  "value": "{{mobile}}"
+                },
+                {
+                  "key": "email",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/patients/{{patientid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "patients",
+                "{{patientid}}"
+              ]
+            },
+            "description": "Update patient demographics."
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Appointments",
+      "item": [
+        {
+          "name": "Create Open Slot(s)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var j = pm.response.json();",
+                  "if (j.appointmentids) {",
+                  "  var id = Object.keys(j.appointmentids)[0];",
+                  "  pm.collectionVariables.set('appointmentid', id);",
+                  "  console.log('Open slot appointmentid =', id, 'at', j.appointmentids[id]);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "appointmentdate",
+                  "value": "{{appointmentdate}}",
+                  "description": "MM/DD/YYYY"
+                },
+                {
+                  "key": "appointmenttime",
+                  "value": "{{appointmenttime}}",
+                  "description": "HH:MM (24h). Comma-separate for multiple, e.g. 09:00,09:30"
+                },
+                {
+                  "key": "departmentid",
+                  "value": "{{departmentid}}"
+                },
+                {
+                  "key": "providerid",
+                  "value": "{{providerid}}"
+                },
+                {
+                  "key": "appointmenttypeid",
+                  "value": "{{appointmenttypeid}}",
+                  "description": "Provide appointmenttypeid OR reasonid"
+                },
+                {
+                  "key": "reasonid",
+                  "value": "",
+                  "description": "Alternative to appointmenttypeid",
+                  "disabled": true
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/appointments/open",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "appointments",
+                "open"
+              ]
+            },
+            "description": "Creates open (unbooked) slot(s). Returns { appointmentids: { <id>: <time> } }. NOTE: bare open-slot creation fires NO webhook event - it will not sync to emr_appointment unless the id later enters athena_fetch_queue (via freeze/unfreeze/booking event or backfill)."
+          }
+        },
+        {
+          "name": "List Open Slots",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/appointments/open?departmentid={{departmentid}}&startdate={{appointmentdate}}&enddate={{appointmentdate}}&providerid={{providerid}}&appointmenttypeid={{appointmenttypeid}}&showfrozenslots=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "appointments",
+                "open"
+              ],
+              "query": [
+                {
+                  "key": "departmentid",
+                  "value": "{{departmentid}}"
+                },
+                {
+                  "key": "startdate",
+                  "value": "{{appointmentdate}}",
+                  "description": "MM/DD/YYYY"
+                },
+                {
+                  "key": "enddate",
+                  "value": "{{appointmentdate}}",
+                  "description": "MM/DD/YYYY"
+                },
+                {
+                  "key": "providerid",
+                  "value": "{{providerid}}"
+                },
+                {
+                  "key": "appointmenttypeid",
+                  "value": "{{appointmenttypeid}}"
+                },
+                {
+                  "key": "reasonid",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "showfrozenslots",
+                  "value": "true",
+                  "description": "Frozen open slots are hidden unless true"
+                },
+                {
+                  "key": "bypassscheduletimechecks",
+                  "value": "true",
+                  "disabled": true
+                },
+                {
+                  "key": "ignoreschedulablepermission",
+                  "value": "true",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Lists existing open slots for a department/date range."
+          }
+        },
+        {
+          "name": "Book Slot (fill open slot)",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "patientid",
+                  "value": "{{patientid}}"
+                },
+                {
+                  "key": "appointmenttypeid",
+                  "value": "{{appointmenttypeid}}"
+                },
+                {
+                  "key": "departmentid",
+                  "value": "{{departmentid}}"
+                },
+                {
+                  "key": "ignoreschedulablepermission",
+                  "value": "true"
+                },
+                {
+                  "key": "nopatientcase",
+                  "value": "true"
+                },
+                {
+                  "key": "bookingnote",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/appointments/{{appointmentid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "appointments",
+                "{{appointmentid}}"
+              ]
+            },
+            "description": "Books {{appointmentid}} (an open slot) for {{patientid}}. Returns appointmentstatus 'f' (future) on success. Fires Appointment.schedule webhook."
+          }
+        },
+        {
+          "name": "Get Appointment",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/appointments/{{appointmentid}}?showinsurance=true&showpatientdetail=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "appointments",
+                "{{appointmentid}}"
+              ],
+              "query": [
+                {
+                  "key": "showinsurance",
+                  "value": "true"
+                },
+                {
+                  "key": "showpatientdetail",
+                  "value": "true",
+                  "disabled": true,
+                  "description": "enable ONLY for booked appts; 404s on open slots"
+                }
+              ]
+            },
+            "description": "Read a single appointment (booked or open). This is the single-GET endpoint the webhook fallback uses - it returns open slots as appointmentstatus 'o'.\n\nGOTCHA (verified in preview): for an OPEN slot, \"GET /appointments/{id}?showpatientdetail=true\" returns 404 (no patient to detail). Use plain GET /appointments/{id} - it returns the open slot as appointmentstatus \"o\". showpatientdetail=true is only safe for BOOKED appointments."
+          }
+        },
+        {
+          "name": "Booked Appointments (multiple)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/appointments/booked/multiple?departmentid={{departmentid}}&startdate={{appointmentdate}}&enddate={{appointmentdate}}&showpatientdetail=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "appointments",
+                "booked",
+                "multiple"
+              ],
+              "query": [
+                {
+                  "key": "departmentid",
+                  "value": "{{departmentid}}"
+                },
+                {
+                  "key": "startdate",
+                  "value": "{{appointmentdate}}"
+                },
+                {
+                  "key": "enddate",
+                  "value": "{{appointmentdate}}"
+                },
+                {
+                  "key": "showpatientdetail",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Batched booked-appointment fetch (the primary fetch the sqs-processor uses). Does NOT return open slots - hence the single-GET fallback."
+          }
+        },
+        {
+          "name": "Reschedule Appointment",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "newappointmentid",
+                  "value": "{{newappointmentid}}",
+                  "description": "Target OPEN slot id to move into (create one first)"
+                },
+                {
+                  "key": "patientid",
+                  "value": "{{patientid}}"
+                },
+                {
+                  "key": "ignoreschedulablepermission",
+                  "value": "true"
+                },
+                {
+                  "key": "nopatientcase",
+                  "value": "true"
+                },
+                {
+                  "key": "reschedulereason",
+                  "value": "Patient request",
+                  "disabled": true
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/appointments/{{appointmentid}}/reschedule",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "appointments",
+                "{{appointmentid}}",
+                "reschedule"
+              ]
+            },
+            "description": "Moves the booking on {{appointmentid}} into {{newappointmentid}}. Old id becomes status 'x'. Fires Appointment.reschedule."
+          }
+        },
+        {
+          "name": "Cancel Appointment",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "patientid",
+                  "value": "{{patientid}}"
+                },
+                {
+                  "key": "cancellationreason",
+                  "value": "Patient request",
+                  "disabled": true
+                },
+                {
+                  "key": "ignoreschedulablepermission",
+                  "value": "true"
+                },
+                {
+                  "key": "nopatientcase",
+                  "value": "true"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/appointments/{{appointmentid}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "appointments",
+                "{{appointmentid}}",
+                "cancel"
+              ]
+            },
+            "description": "Cancels the appointment (sets status 'x'). Fires Appointment.cancel. A replacement open slot may be created in its place."
+          }
+        },
+        {
+          "name": "Check In Appointment",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": []
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/appointments/{{appointmentid}}/checkin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "appointments",
+                "{{appointmentid}}",
+                "checkin"
+              ]
+            },
+            "description": "Checks the patient in (status '2'). Fires Appointment.check-in."
+          }
+        },
+        {
+          "name": "Check Out Appointment",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": []
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/appointments/{{appointmentid}}/checkout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "appointments",
+                "{{appointmentid}}",
+                "checkout"
+              ]
+            },
+            "description": "Checks the patient out (status '3'/'4'). Fires Appointment.check-out."
+          }
+        },
+        {
+          "name": "Freeze Slot",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "freeze",
+                  "value": "true",
+                  "description": "true = freeze the slot"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/appointments/{{appointmentid}}/freeze",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "appointments",
+                "{{appointmentid}}",
+                "freeze"
+              ]
+            },
+            "description": "Freezes an open slot (hidden from /open unless showfrozenslots=true). Fires Appointment.freeze -> enqueues the id into athena_fetch_queue."
+          }
+        },
+        {
+          "name": "Unfreeze Slot",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "freeze",
+                  "value": "false",
+                  "description": "false = unfreeze the slot"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/appointments/{{appointmentid}}/freeze",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "appointments",
+                "{{appointmentid}}",
+                "freeze"
+              ]
+            },
+            "description": "Unfreezes a slot (same endpoint, freeze=false). Fires Appointment.unfreeze -> enqueues id -> single-GET fallback fetches it -> writes appointment_status 'o'. This is the trigger-driven way to sync an open slot."
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Insurance",
+      "item": [
+        {
+          "name": "Add Insurance",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var j = pm.response.json();",
+                  "var id = Array.isArray(j) ? (j[0] && j[0].insuranceid) : j.insuranceid;",
+                  "if (id) { pm.collectionVariables.set('insuranceid', id); console.log('insuranceid =', id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "insurancepackageid",
+                  "value": "",
+                  "description": "From Reference > Insurance Packages search"
+                },
+                {
+                  "key": "insurancepolicyholderfirstname",
+                  "value": "{{firstname}}"
+                },
+                {
+                  "key": "insurancepolicyholderlastname",
+                  "value": "{{lastname}}"
+                },
+                {
+                  "key": "insurancepolicyholderdob",
+                  "value": "{{dob}}"
+                },
+                {
+                  "key": "insurancepolicyholdersex",
+                  "value": "M"
+                },
+                {
+                  "key": "insuranceidnumber",
+                  "value": "W123456789"
+                },
+                {
+                  "key": "relationshiptoinsured",
+                  "value": "1",
+                  "description": "1 = self"
+                },
+                {
+                  "key": "sequencenumber",
+                  "value": "1",
+                  "description": "1 = primary, 2 = secondary"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/patients/{{patientid}}/insurances",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "patients",
+                "{{patientid}}",
+                "insurances"
+              ]
+            },
+            "description": "Add insurance for {{patientid}}. Saves {{insuranceid}}. (Copay collection itself is athenaOne UI-only - no API.)"
+          }
+        },
+        {
+          "name": "List Insurances",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/patients/{{patientid}}/insurances",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "patients",
+                "{{patientid}}",
+                "insurances"
+              ]
+            },
+            "description": "List a patient's insurance policies."
+          }
+        },
+        {
+          "name": "Delete Insurance",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/patients/{{patientid}}/insurances/{{insuranceid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "patients",
+                "{{patientid}}",
+                "insurances",
+                "{{insuranceid}}"
+              ]
+            },
+            "description": "Delete one insurance policy."
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Claims",
+      "item": [
+        {
+          "name": "Create Claim",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var j = pm.response.json();",
+                  "var id = Array.isArray(j) ? (j[0] && j[0].claimid) : (j.claimid || (j.claimids && j.claimids[0]));",
+                  "if (id) { pm.collectionVariables.set('claimid', id); console.log('claimid =', id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "patientid",
+                  "value": "{{patientid}}"
+                },
+                {
+                  "key": "departmentid",
+                  "value": "{{departmentid}}"
+                },
+                {
+                  "key": "providerid",
+                  "value": "{{providerid}}"
+                },
+                {
+                  "key": "renderingproviderid",
+                  "value": "{{providerid}}"
+                },
+                {
+                  "key": "servicedate",
+                  "value": "{{appointmentdate}}"
+                },
+                {
+                  "key": "icd10code1",
+                  "value": "Z00.00",
+                  "description": "diagnosis"
+                },
+                {
+                  "key": "claimcharges",
+                  "value": "[{\"procedurecode\":\"10021\",\"icd10code1\":\"Z00.00\",\"units\":\"1\",\"unitamount\":\"100\"}]",
+                  "description": "JSON array; unitamount needed when dept fee schedule is missing"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/claims",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "claims"
+              ]
+            },
+            "description": "Create a claim. Dept 159/provider 168 = clean; dept 310 = HOLD. Claims land in MGRHOLD by design. Saves {{claimid}}."
+          }
+        },
+        {
+          "name": "Get Claim",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/claims/{{claimid}}?showsupervisingprovider=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "claims",
+                "{{claimid}}"
+              ],
+              "query": [
+                {
+                  "key": "showsupervisingprovider",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Read a claim and its charges/status."
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Privacy",
+      "item": [
+        {
+          "name": "Set Privacy Information Verified",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "departmentid",
+                  "value": "{{departmentid}}"
+                },
+                {
+                  "key": "signaturename",
+                  "value": "{{firstname}} {{lastname}}"
+                },
+                {
+                  "key": "signaturedatetime",
+                  "value": "{{appointmentdate}} {{appointmenttime}}:00",
+                  "description": "MM/DD/YYYY HH:MM:SS"
+                },
+                {
+                  "key": "privacynotice",
+                  "value": "true"
+                },
+                {
+                  "key": "patientsignature",
+                  "value": "true"
+                },
+                {
+                  "key": "insuredsignature",
+                  "value": "true"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/patients/{{patientid}}/privacyinformationverified",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "patients",
+                "{{patientid}}",
+                "privacyinformationverified"
+              ]
+            },
+            "description": "Set the Privacy Notice / signatures for a patient (required: departmentid, signaturename, signaturedatetime)."
+          }
+        },
+        {
+          "name": "Get Privacy Information Verified",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/{{practiceid}}/patients/{{patientid}}/privacyinformationverified?departmentid={{departmentid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "{{practiceid}}",
+                "patients",
+                "{{patientid}}",
+                "privacyinformationverified"
+              ],
+              "query": [
+                {
+                  "key": "departmentid",
+                  "value": "{{departmentid}}"
+                }
+              ]
+            },
+            "description": "Read the patient's current privacy verification status."
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Proprietary athenaOne REST (not in any public spec)",
+      "description": "High-value athenaOne REST endpoints that athena does NOT publish in any OpenAPI spec - hand-added from the API reference and this project's webhook work. Writes use application/x-www-form-urlencoded. Confirm exact field names per docs.athenahealth.com/api before relying on a body.",
+      "item": [
+        {
+          "name": "7a Financial",
+          "item": [
+            {
+              "name": "Collect Payment (patient)",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/x-www-form-urlencoded"
+                  }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "departmentid",
+                      "value": "{{departmentid}}",
+                      "description": "required"
+                    },
+                    {
+                      "key": "otheramount",
+                      "value": "25.00",
+                      "description": "required. amount is DEPRECATED - use otheramount (unapplied bucket). For a copay use copayamount + appointmentid instead."
+                    },
+                    {
+                      "key": "ecommercemode",
+                      "value": "true",
+                      "description": "true for a keyed (non-swiped) card. trackdata may NOT be used when true."
+                    },
+                    {
+                      "key": "accountnumber",
+                      "value": "",
+                      "description": "card number. Required if trackdata not supplied. Use athena preview TEST card."
+                    },
+                    {
+                      "key": "cardsecuritycode",
+                      "value": "",
+                      "description": "CVV2 (3 digits, 4 for Amex). Required for ecommerce mode. (NOT \"cvv\")"
+                    },
+                    {
+                      "key": "expirationmonthmm",
+                      "value": "",
+                      "description": "card expiry month MM. Required if no trackdata."
+                    },
+                    {
+                      "key": "expirationyearyyyy",
+                      "value": "",
+                      "description": "card expiry year YYYY. Required if no trackdata."
+                    },
+                    {
+                      "key": "nameoncard",
+                      "value": "",
+                      "description": "required if no trackdata. Max 30 chars."
+                    },
+                    {
+                      "key": "billingaddress",
+                      "value": "",
+                      "description": "required if no trackdata. Max 20 chars (truncate)."
+                    },
+                    {
+                      "key": "billingzip",
+                      "value": "",
+                      "description": "required if no trackdata."
+                    },
+                    {
+                      "key": "appointmentid",
+                      "value": "",
+                      "description": "apply a copay to this appointment (use with copayamount)",
+                      "disabled": true
+                    },
+                    {
+                      "key": "copayamount",
+                      "value": "",
+                      "description": "copay amount tied to appointmentid",
+                      "disabled": true
+                    },
+                    {
+                      "key": "claimpayment",
+                      "value": "",
+                      "description": "JSON e.g. [{\"1\":\"1.00\"},{\"2\":\"5.00\"}] - pay specific claim ids",
+                      "disabled": true
+                    },
+                    {
+                      "key": "allowduplicatepayments",
+                      "value": "false",
+                      "disabled": true
+                    },
+                    {
+                      "key": "todayservice",
+                      "value": "",
+                      "description": "apply otheramount to todays service",
+                      "disabled": true
+                    },
+                    {
+                      "key": "trackdata",
+                      "value": "",
+                      "description": "ALTERNATIVE to keyed fields: magstripe track1/track2 with sentinels",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/patients/{{patientid}}/collectpayment",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "patients",
+                    "{{patientid}}",
+                    "collectpayment"
+                  ]
+                },
+                "description": "athena-payment / collect a patient card payment. VERIFIED field names (athena docs + live preview): use otheramount (amount is deprecated), cardsecuritycode (not cvv), expirationmonthmm + expirationyearyyyy, ecommercemode=true for keyed cards. A correct request reaches the processor; a card the preview processor rejects returns 500 \"0060 - CALL AUTH CENTER / card was declined\" (that is a processor decline, NOT a field error). Use athena preview TEST card numbers. For a copay, send copayamount + appointmentid instead of otheramount."
+              }
+            },
+            {
+              "name": "List Payment Batches",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/patients/{{patientid}}/collectpayment",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "patients",
+                    "{{patientid}}",
+                    "collectpayment"
+                  ]
+                },
+                "description": "Read posted payments for the patient."
+              }
+            },
+            {
+              "name": "Create Payment Plan",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/x-www-form-urlencoded"
+                  }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "departmentid",
+                      "value": "{{departmentid}}"
+                    },
+                    {
+                      "key": "amount",
+                      "value": "50.00"
+                    },
+                    {
+                      "key": "installmentamount",
+                      "value": "10.00"
+                    },
+                    {
+                      "key": "startdate",
+                      "value": "{{appointmentdate}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/patients/{{patientid}}/paymentplans",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "patients",
+                    "{{patientid}}",
+                    "paymentplans"
+                  ]
+                },
+                "description": "Create a patient payment plan."
+              }
+            },
+            {
+              "name": "Get Claim Charges",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/claims/{{claimid}}/charges",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "claims",
+                    "{{claimid}}",
+                    "charges"
+                  ]
+                },
+                "description": "Line-item charges on a claim."
+              }
+            }
+          ]
+        },
+        {
+          "name": "7b Eligibility & Insurance",
+          "item": [
+            {
+              "name": "Trigger Eligibility Check",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/x-www-form-urlencoded"
+                  }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "departmentid",
+                      "value": "{{departmentid}}"
+                    },
+                    {
+                      "key": "servicetypecode",
+                      "value": "30",
+                      "description": "30 = general benefits"
+                    },
+                    {
+                      "key": "dateofservice",
+                      "value": "{{appointmentdate}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/patients/{{patientid}}/insurances/{{insuranceid}}/eligibility",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "patients",
+                    "{{patientid}}",
+                    "insurances",
+                    "{{insuranceid}}",
+                    "eligibility"
+                  ]
+                },
+                "description": "Request a real-time eligibility check for a policy."
+              }
+            },
+            {
+              "name": "Get Eligibility Result",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/patients/{{patientid}}/insurances/{{insuranceid}}/eligibility?departmentid={{departmentid}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "patients",
+                    "{{patientid}}",
+                    "insurances",
+                    "{{insuranceid}}",
+                    "eligibility"
+                  ],
+                  "query": [
+                    {
+                      "key": "departmentid",
+                      "value": "departmentid",
+                      "description": "required"
+                    }
+                  ]
+                },
+                "description": "Read the stored eligibility result for a policy."
+              }
+            },
+            {
+              "name": "Insurance Package Detail",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/insurancepackages/{{insurancepackageid}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "insurancepackages",
+                    "{{insurancepackageid}}"
+                  ]
+                },
+                "description": "Full detail for one insurance package (payer address, claim format, etc.)."
+              }
+            }
+          ]
+        },
+        {
+          "name": "7c Changed Data & Subscriptions",
+          "item": [
+            {
+              "name": "Appointments - Changed",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/appointments/changed?showprocessedstartdatetime={{showprocessedstartdatetime}}&showprocessedenddatetime={{showprocessedenddatetime}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "appointments",
+                    "changed"
+                  ],
+                  "query": [
+                    {
+                      "key": "showprocessedstartdatetime",
+                      "value": "showprocessedstartdatetime",
+                      "description": "MM/DD/YYYY HH24:MI:SS"
+                    },
+                    {
+                      "key": "showprocessedenddatetime",
+                      "value": "showprocessedenddatetime",
+                      "description": "MM/DD/YYYY HH24:MI:SS"
+                    }
+                  ]
+                },
+                "description": "Poll changed appointments since last fetch (leavunprocessed=false marks them processed)."
+              }
+            },
+            {
+              "name": "Appointments - Subscription (status)",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/appointments/changed/subscription",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "appointments",
+                    "changed",
+                    "subscription"
+                  ]
+                },
+                "description": "Show current change-subscription status and which event types are enabled for appointments. [VERIFIED 200 against preview 1959031]."
+              }
+            },
+            {
+              "name": "Appointments - Subscription events",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/appointments/changed/subscription/events",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "appointments",
+                    "changed",
+                    "subscription",
+                    "events"
+                  ]
+                },
+                "description": "List the event types available to subscribe to for appointments. [VERIFIED 200 against preview 1959031]."
+              }
+            },
+            {
+              "name": "Appointments - Subscribe",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/x-www-form-urlencoded"
+                  }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "eventname",
+                      "value": "",
+                      "description": "omit to subscribe to all events for this resource"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/appointments/changed/subscription",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "appointments",
+                    "changed",
+                    "subscription"
+                  ]
+                },
+                "description": "Create/append a change subscription for appointments. [VERIFIED 200 against preview 1959031]."
+              }
+            },
+            {
+              "name": "Appointments - Unsubscribe",
+              "request": {
+                "method": "DELETE",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/appointments/changed/subscription",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "appointments",
+                    "changed",
+                    "subscription"
+                  ]
+                },
+                "description": "Delete the change subscription for appointments. [VERIFIED 200 against preview 1959031]."
+              }
+            },
+            {
+              "name": "Patients - Changed",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/patients/changed?showprocessedstartdatetime={{showprocessedstartdatetime}}&showprocessedenddatetime={{showprocessedenddatetime}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "patients",
+                    "changed"
+                  ],
+                  "query": [
+                    {
+                      "key": "showprocessedstartdatetime",
+                      "value": "showprocessedstartdatetime",
+                      "description": "MM/DD/YYYY HH24:MI:SS"
+                    },
+                    {
+                      "key": "showprocessedenddatetime",
+                      "value": "showprocessedenddatetime",
+                      "description": "MM/DD/YYYY HH24:MI:SS"
+                    }
+                  ]
+                },
+                "description": "Poll changed patients since last fetch (leavunprocessed=false marks them processed)."
+              }
+            },
+            {
+              "name": "Patients - Subscription (status)",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/patients/changed/subscription",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "patients",
+                    "changed",
+                    "subscription"
+                  ]
+                },
+                "description": "Show current change-subscription status and which event types are enabled for patients. [VERIFIED 200 against preview 1959031]."
+              }
+            },
+            {
+              "name": "Patients - Subscription events",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/patients/changed/subscription/events",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "patients",
+                    "changed",
+                    "subscription",
+                    "events"
+                  ]
+                },
+                "description": "List the event types available to subscribe to for patients. [VERIFIED 200 against preview 1959031]."
+              }
+            },
+            {
+              "name": "Patients - Subscribe",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/x-www-form-urlencoded"
+                  }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "eventname",
+                      "value": "",
+                      "description": "omit to subscribe to all events for this resource"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/patients/changed/subscription",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "patients",
+                    "changed",
+                    "subscription"
+                  ]
+                },
+                "description": "Create/append a change subscription for patients. [VERIFIED 200 against preview 1959031]."
+              }
+            },
+            {
+              "name": "Patients - Unsubscribe",
+              "request": {
+                "method": "DELETE",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/patients/changed/subscription",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "patients",
+                    "changed",
+                    "subscription"
+                  ]
+                },
+                "description": "Delete the change subscription for patients. [VERIFIED 200 against preview 1959031]."
+              }
+            },
+            {
+              "name": "Providers - Changed",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/providers/changed?showprocessedstartdatetime={{showprocessedstartdatetime}}&showprocessedenddatetime={{showprocessedenddatetime}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "providers",
+                    "changed"
+                  ],
+                  "query": [
+                    {
+                      "key": "showprocessedstartdatetime",
+                      "value": "showprocessedstartdatetime",
+                      "description": "MM/DD/YYYY HH24:MI:SS"
+                    },
+                    {
+                      "key": "showprocessedenddatetime",
+                      "value": "showprocessedenddatetime",
+                      "description": "MM/DD/YYYY HH24:MI:SS"
+                    }
+                  ]
+                },
+                "description": "Poll changed providers since last fetch (leavunprocessed=false marks them processed)."
+              }
+            },
+            {
+              "name": "Providers - Subscription (status)",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/providers/changed/subscription",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "providers",
+                    "changed",
+                    "subscription"
+                  ]
+                },
+                "description": "Show current change-subscription status and which event types are enabled for providers. [VERIFIED 200 against preview 1959031]."
+              }
+            },
+            {
+              "name": "Providers - Subscription events",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/providers/changed/subscription/events",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "providers",
+                    "changed",
+                    "subscription",
+                    "events"
+                  ]
+                },
+                "description": "List the event types available to subscribe to for providers. [VERIFIED 200 against preview 1959031]."
+              }
+            },
+            {
+              "name": "Providers - Subscribe",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/x-www-form-urlencoded"
+                  }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "eventname",
+                      "value": "",
+                      "description": "omit to subscribe to all events for this resource"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/providers/changed/subscription",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "providers",
+                    "changed",
+                    "subscription"
+                  ]
+                },
+                "description": "Create/append a change subscription for providers. [VERIFIED 200 against preview 1959031]."
+              }
+            },
+            {
+              "name": "Providers - Unsubscribe",
+              "request": {
+                "method": "DELETE",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/providers/changed/subscription",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "providers",
+                    "changed",
+                    "subscription"
+                  ]
+                },
+                "description": "Delete the change subscription for providers. [VERIFIED 200 against preview 1959031]."
+              }
+            },
+            {
+              "name": "Claims - Changed",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/claims/changed?showprocessedstartdatetime={{showprocessedstartdatetime}}&showprocessedenddatetime={{showprocessedenddatetime}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "claims",
+                    "changed"
+                  ],
+                  "query": [
+                    {
+                      "key": "showprocessedstartdatetime",
+                      "value": "showprocessedstartdatetime",
+                      "description": "MM/DD/YYYY HH24:MI:SS"
+                    },
+                    {
+                      "key": "showprocessedenddatetime",
+                      "value": "showprocessedenddatetime",
+                      "description": "MM/DD/YYYY HH24:MI:SS"
+                    }
+                  ]
+                },
+                "description": "Poll changed claims since last fetch (leavunprocessed=false marks them processed)."
+              }
+            },
+            {
+              "name": "Claims - Subscription (status)",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/claims/changed/subscription",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "claims",
+                    "changed",
+                    "subscription"
+                  ]
+                },
+                "description": "Show current change-subscription status and which event types are enabled for claims. [VERIFIED 200 against preview 1959031]."
+              }
+            },
+            {
+              "name": "Claims - Subscription events",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/claims/changed/subscription/events",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "claims",
+                    "changed",
+                    "subscription",
+                    "events"
+                  ]
+                },
+                "description": "List the event types available to subscribe to for claims. [VERIFIED 200 against preview 1959031]."
+              }
+            },
+            {
+              "name": "Claims - Subscribe",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/x-www-form-urlencoded"
+                  }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "eventname",
+                      "value": "",
+                      "description": "omit to subscribe to all events for this resource"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/claims/changed/subscription",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "claims",
+                    "changed",
+                    "subscription"
+                  ]
+                },
+                "description": "Create/append a change subscription for claims. [VERIFIED 200 against preview 1959031]."
+              }
+            },
+            {
+              "name": "Claims - Unsubscribe",
+              "request": {
+                "method": "DELETE",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/claims/changed/subscription",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "claims",
+                    "changed",
+                    "subscription"
+                  ]
+                },
+                "description": "Delete the change subscription for claims. [VERIFIED 200 against preview 1959031]."
+              }
+            },
+            {
+              "name": "Documents - Changed",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/documents/changed?showprocessedstartdatetime={{showprocessedstartdatetime}}&showprocessedenddatetime={{showprocessedenddatetime}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "documents",
+                    "changed"
+                  ],
+                  "query": [
+                    {
+                      "key": "showprocessedstartdatetime",
+                      "value": "showprocessedstartdatetime",
+                      "description": "MM/DD/YYYY HH24:MI:SS"
+                    },
+                    {
+                      "key": "showprocessedenddatetime",
+                      "value": "showprocessedenddatetime",
+                      "description": "MM/DD/YYYY HH24:MI:SS"
+                    }
+                  ]
+                },
+                "description": "Poll changed documents since last fetch (leavunprocessed=false marks them processed)."
+              }
+            },
+            {
+              "name": "Documents - Subscription (status)",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/documents/changed/subscription",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "documents",
+                    "changed",
+                    "subscription"
+                  ]
+                },
+                "description": "Show current change-subscription status and which event types are enabled for documents. [VERIFIED 200 against preview 1959031]."
+              }
+            },
+            {
+              "name": "Documents - Subscription events",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/documents/changed/subscription/events",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "documents",
+                    "changed",
+                    "subscription",
+                    "events"
+                  ]
+                },
+                "description": "List the event types available to subscribe to for documents. [VERIFIED 200 against preview 1959031]."
+              }
+            },
+            {
+              "name": "Documents - Subscribe",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/x-www-form-urlencoded"
+                  }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "eventname",
+                      "value": "",
+                      "description": "omit to subscribe to all events for this resource"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/documents/changed/subscription",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "documents",
+                    "changed",
+                    "subscription"
+                  ]
+                },
+                "description": "Create/append a change subscription for documents. [VERIFIED 200 against preview 1959031]."
+              }
+            },
+            {
+              "name": "Documents - Unsubscribe",
+              "request": {
+                "method": "DELETE",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/documents/changed/subscription",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "documents",
+                    "changed",
+                    "subscription"
+                  ]
+                },
+                "description": "Delete the change subscription for documents. [VERIFIED 200 against preview 1959031]."
+              }
+            }
+          ]
+        },
+        {
+          "name": "7d Scheduling extras",
+          "item": [
+            {
+              "name": "Get Appointment Notes",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/appointments/{{appointmentid}}/notes?showdeleted={{showdeleted}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "appointments",
+                    "{{appointmentid}}",
+                    "notes"
+                  ],
+                  "query": [
+                    {
+                      "key": "showdeleted",
+                      "value": "showdeleted",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Notes attached to an appointment."
+              }
+            },
+            {
+              "name": "Add Appointment Note",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/x-www-form-urlencoded"
+                  }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "notetext",
+                      "value": "Test note"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/appointments/{{appointmentid}}/notes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "appointments",
+                    "{{appointmentid}}",
+                    "notes"
+                  ]
+                },
+                "description": "Add a note to an appointment."
+              }
+            },
+            {
+              "name": "Cancel Reasons",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/appointmentcancelreasons",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "appointmentcancelreasons"
+                  ]
+                },
+                "description": "Valid cancellationreason ids. [VERIFIED 200 against preview 1959031]."
+              }
+            },
+            {
+              "name": "Open slots - multiple depts",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/appointments/open?departmentid={{departmentid}}&startdate={{startdate}}&enddate={{enddate}}&reasonid={{reasonid}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "appointments",
+                    "open"
+                  ],
+                  "query": [
+                    {
+                      "key": "departmentid",
+                      "value": "departmentid"
+                    },
+                    {
+                      "key": "startdate",
+                      "value": "startdate"
+                    },
+                    {
+                      "key": "enddate",
+                      "value": "enddate"
+                    },
+                    {
+                      "key": "reasonid",
+                      "value": "reasonid"
+                    }
+                  ]
+                },
+                "description": "Open slots across a reason set."
+              }
+            },
+            {
+              "name": "Appointment Wait List",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/appointments/waitlist?departmentid={{departmentid}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "appointments",
+                    "waitlist"
+                  ],
+                  "query": [
+                    {
+                      "key": "departmentid",
+                      "value": "departmentid"
+                    }
+                  ]
+                },
+                "description": "Patients on the scheduling wait list."
+              }
+            }
+          ]
+        },
+        {
+          "name": "7e Clinical chart",
+          "item": [
+            {
+              "name": "Problems",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/chart/{{patientid}}/problems?departmentid={{departmentid}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "chart",
+                    "{{patientid}}",
+                    "problems"
+                  ],
+                  "query": [
+                    {
+                      "key": "departmentid",
+                      "value": "departmentid"
+                    }
+                  ]
+                },
+                "description": "Patient problem list."
+              }
+            },
+            {
+              "name": "Medications",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/chart/{{patientid}}/medications?departmentid={{departmentid}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "chart",
+                    "{{patientid}}",
+                    "medications"
+                  ],
+                  "query": [
+                    {
+                      "key": "departmentid",
+                      "value": "departmentid"
+                    }
+                  ]
+                },
+                "description": "Patient medications."
+              }
+            },
+            {
+              "name": "Allergies",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/chart/{{patientid}}/allergies?departmentid={{departmentid}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "chart",
+                    "{{patientid}}",
+                    "allergies"
+                  ],
+                  "query": [
+                    {
+                      "key": "departmentid",
+                      "value": "departmentid"
+                    }
+                  ]
+                },
+                "description": "Patient allergies."
+              }
+            },
+            {
+              "name": "Vitals",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/chart/{{patientid}}/vitals?departmentid={{departmentid}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "chart",
+                    "{{patientid}}",
+                    "vitals"
+                  ],
+                  "query": [
+                    {
+                      "key": "departmentid",
+                      "value": "departmentid"
+                    }
+                  ]
+                },
+                "description": "Patient vitals."
+              }
+            },
+            {
+              "name": "Post Vitals",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/x-www-form-urlencoded"
+                  }
+                ],
+                "body": {
+                  "mode": "urlencoded",
+                  "urlencoded": [
+                    {
+                      "key": "departmentid",
+                      "value": "{{departmentid}}",
+                      "description": "dept where the vitals are configured (verified: 159)"
+                    },
+                    {
+                      "key": "source",
+                      "value": "DEVICEGENERATED",
+                      "description": "STRICT enum - only DEVICEGENERATED works"
+                    },
+                    {
+                      "key": "vitals",
+                      "value": "[[{\"clinicalelementid\":\"VITALS.HEIGHT\",\"value\":\"170\",\"readingtaken\":\"11/03/2026\"}],[{\"clinicalelementid\":\"VITALS.WEIGHT\",\"value\":\"70000\",\"readingtaken\":\"11/03/2026\"}],[{\"clinicalelementid\":\"VITALS.BLOODPRESSURE.SYSTOLIC\",\"value\":\"120\",\"readingtaken\":\"11/03/2026\"},{\"clinicalelementid\":\"VITALS.BLOODPRESSURE.DIASTOLIC\",\"value\":\"80\",\"readingtaken\":\"11/03/2026\"}],[{\"clinicalelementid\":\"VITALS.BMI\",\"value\":\"24\",\"readingtaken\":\"11/03/2026\"}]]",
+                      "description": "JSON array-of-GROUPS. Each inner array = one attribute group (BP sys+dia together; others alone). readingtaken=date MM/DD/YYYY only. Units: HEIGHT cm, WEIGHT grams (70000=70kg), BP mmHg."
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/chart/{{patientid}}/vitals",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "chart",
+                    "{{patientid}}",
+                    "vitals"
+                  ]
+                },
+                "description": "VERIFIED live (dept 159). Rules: source=DEVICEGENERATED (enum); readingtaken=MM/DD/YYYY date only (no time); vitals=array-of-groups where each inner array is ONE attribute group (BP systolic+diastolic together, every other vital alone); each clinicalelementid must be configured for the dept. Dept 159 has HEIGHT, WEIGHT, BLOODPRESSURE, BMI configured; TEMPERATURE/PULSE/RESPIRATIONRATE/O2SATURATION returned not-configured there."
+              }
+            },
+            {
+              "name": "Lab Results",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/chart/{{patientid}}/labresults?departmentid={{departmentid}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "chart",
+                    "{{patientid}}",
+                    "labresults"
+                  ],
+                  "query": [
+                    {
+                      "key": "departmentid",
+                      "value": "departmentid"
+                    }
+                  ]
+                },
+                "description": "Patient lab results."
+              }
+            },
+            {
+              "name": "Social History",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/chart/{{patientid}}/socialhistory?departmentid={{departmentid}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "chart",
+                    "{{patientid}}",
+                    "socialhistory"
+                  ],
+                  "query": [
+                    {
+                      "key": "departmentid",
+                      "value": "departmentid"
+                    }
+                  ]
+                },
+                "description": "Social history."
+              }
+            },
+            {
+              "name": "Encounters",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/chart/{{patientid}}/encounters?departmentid={{departmentid}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "chart",
+                    "{{patientid}}",
+                    "encounters"
+                  ],
+                  "query": [
+                    {
+                      "key": "departmentid",
+                      "value": "departmentid"
+                    }
+                  ]
+                },
+                "description": "Clinical encounters for the patient."
+              }
+            }
+          ]
+        },
+        {
+          "name": "7f Patient extras",
+          "item": [
+            {
+              "name": "Enhanced Best Match",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/patients/enhancedbestmatch?firstname={{firstname}}&lastname={{lastname}}&dob={{dob}}&departmentid={{departmentid}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "patients",
+                    "enhancedbestmatch"
+                  ],
+                  "query": [
+                    {
+                      "key": "firstname",
+                      "value": "firstname"
+                    },
+                    {
+                      "key": "lastname",
+                      "value": "lastname"
+                    },
+                    {
+                      "key": "dob",
+                      "value": "dob"
+                    },
+                    {
+                      "key": "departmentid",
+                      "value": "departmentid"
+                    }
+                  ]
+                },
+                "description": "High-precision patient match (fewer false positives than /patients search)."
+              }
+            },
+            {
+              "name": "Patient Documents",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/patients/{{patientid}}/documents?departmentid={{departmentid}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "patients",
+                    "{{patientid}}",
+                    "documents"
+                  ],
+                  "query": [
+                    {
+                      "key": "departmentid",
+                      "value": "departmentid"
+                    }
+                  ]
+                },
+                "description": "Documents on the patient chart."
+              }
+            },
+            {
+              "name": "Patient Photo",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/patients/{{patientid}}/photo",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "patients",
+                    "{{patientid}}",
+                    "photo"
+                  ]
+                },
+                "description": "Patient photo (base64)."
+              }
+            },
+            {
+              "name": "Default Pharmacy",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/chart/{{patientid}}/pharmacies/default?departmentid={{departmentid}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "chart",
+                    "{{patientid}}",
+                    "pharmacies",
+                    "default"
+                  ],
+                  "query": [
+                    {
+                      "key": "departmentid",
+                      "value": "departmentid"
+                    }
+                  ]
+                },
+                "description": "Patient default pharmacy."
+              }
+            },
+            {
+              "name": "Medical History",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/patients/{{patientid}}/medicalhistory?departmentid={{departmentid}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "patients",
+                    "{{patientid}}",
+                    "medicalhistory"
+                  ],
+                  "query": [
+                    {
+                      "key": "departmentid",
+                      "value": "departmentid"
+                    }
+                  ]
+                },
+                "description": "Patient medical history."
+              }
+            },
+            {
+              "name": "CCDA Document",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/patients/{{patientid}}/ccda?departmentid={{departmentid}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "patients",
+                    "{{patientid}}",
+                    "ccda"
+                  ],
+                  "query": [
+                    {
+                      "key": "departmentid",
+                      "value": "departmentid"
+                    }
+                  ]
+                },
+                "description": "Consolidated CDA export for the patient."
+              }
+            }
+          ]
+        },
+        {
+          "name": "7g Reference extras",
+          "item": [
+            {
+              "name": "Provider Detail",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/providers/{{providerid}}?showallproviderids={{showallproviderids}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "providers",
+                    "{{providerid}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "showallproviderids",
+                      "value": "showallproviderids",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "One provider. [VERIFIED 200 against preview 1959031]."
+              }
+            },
+            {
+              "name": "Department Detail",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/departments/{{departmentid}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "departments",
+                    "{{departmentid}}"
+                  ]
+                },
+                "description": "One department."
+              }
+            },
+            {
+              "name": "Custom Fields",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/customfields",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "customfields"
+                  ]
+                },
+                "description": "Practice custom field definitions. [VERIFIED 200 against preview 1959031]."
+              }
+            },
+            {
+              "name": "Practice Info",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/practiceinfo",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "practiceinfo"
+                  ]
+                },
+                "description": "Practice-level configuration. [VERIFIED 200 against preview 1959031]."
+              }
+            },
+            {
+              "name": "Insurance Packages (search)",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/{{practiceid}}/insurancepackages?searchvalue=aetna&insuranceplanname=aetna&memberid=W123456789&limit=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "{{practiceid}}",
+                    "insurancepackages"
+                  ],
+                  "query": [
+                    {
+                      "key": "searchvalue",
+                      "value": "aetna"
+                    },
+                    {
+                      "key": "insuranceplanname",
+                      "value": "aetna",
+                      "description": "required by preview"
+                    },
+                    {
+                      "key": "memberid",
+                      "value": "W123456789",
+                      "description": "required by preview"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    }
+                  ]
+                },
+                "description": "Search payers. [verified: preview also requires insuranceplanname + memberid]."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "08 FHIR R4 & Subscriptions (spec-derived)",
+      "item": [
+        {
+          "name": "Search Allergies",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{fhirBase}}/AllergyIntolerance?patient={{patient}}",
+              "host": [
+                "{{fhirBase}}"
+              ],
+              "path": [
+                "AllergyIntolerance"
+              ],
+              "query": [
+                {
+                  "key": "patient",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "allergyintolerance / searchFhirAllergies"
+          }
+        },
+        {
+          "name": "Search Appointments",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{fhirBase}}/Appointment?patient={{patient}}&date={{date}}",
+              "host": [
+                "{{fhirBase}}"
+              ],
+              "path": [
+                "Appointment"
+              ],
+              "query": [
+                {
+                  "key": "patient",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "date",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "appointment / searchFhirAppointments"
+          }
+        },
+        {
+          "name": "Group Bulk Export",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{fhirBase}}/Group/{{id}}/$export?_type={{_type}}&_since={{_since}}&_outputFormat={{_outputFormat}}",
+              "host": [
+                "{{fhirBase}}"
+              ],
+              "path": [
+                "Group",
+                "{{id}}",
+                "$export"
+              ],
+              "query": [
+                {
+                  "key": "_type",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "_since",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "_outputFormat",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "bulk-data / groupBulkExport"
+          }
+        },
+        {
+          "name": "Get Bulk Export Status",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{fhirBase}}/bulk/status/{{jobid}}",
+              "host": [
+                "{{fhirBase}}"
+              ],
+              "path": [
+                "bulk",
+                "status",
+                "{{jobid}}"
+              ]
+            },
+            "description": "bulk-data / getBulkExportStatus"
+          }
+        },
+        {
+          "name": "Cancel Bulk Export",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{fhirBase}}/bulk/status/{{jobid}}",
+              "host": [
+                "{{fhirBase}}"
+              ],
+              "path": [
+                "bulk",
+                "status",
+                "{{jobid}}"
+              ]
+            },
+            "description": "bulk-data / cancelBulkExport"
+          }
+        },
+        {
+          "name": "Discover CDS Services",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{fhirBase}}/cds-services",
+              "host": [
+                "{{fhirBase}}"
+              ],
+              "path": [
+                "cds-services"
+              ]
+            },
+            "description": "cds-hooks / discoverCdsServices"
+          }
+        },
+        {
+          "name": "Invoke CDS Service",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{fhirBase}}/cds-services/{{id}}",
+              "host": [
+                "{{fhirBase}}"
+              ],
+              "path": [
+                "cds-services",
+                "{{id}}"
+              ]
+            },
+            "description": "cds-hooks / invokeCdsService",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Search Conditions",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{fhirBase}}/Condition?patient={{patient}}",
+              "host": [
+                "{{fhirBase}}"
+              ],
+              "path": [
+                "Condition"
+              ],
+              "query": [
+                {
+                  "key": "patient",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "condition / searchFhirConditions"
+          }
+        },
+        {
+          "name": "Get Capability Statement",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{fhirBase}}/metadata",
+              "host": [
+                "{{fhirBase}}"
+              ],
+              "path": [
+                "metadata"
+              ]
+            },
+            "description": "conformance / getCapabilityStatement"
+          }
+        },
+        {
+          "name": "Search Diagnostic Reports",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{fhirBase}}/DiagnosticReport?patient={{patient}}&category={{category}}",
+              "host": [
+                "{{fhirBase}}"
+              ],
+              "path": [
+                "DiagnosticReport"
+              ],
+              "query": [
+                {
+                  "key": "patient",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "category",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "diagnosticreport / searchFhirDiagnosticReports"
+          }
+        },
+        {
+          "name": "Search Document References",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{fhirBase}}/DocumentReference?patient={{patient}}&category={{category}}",
+              "host": [
+                "{{fhirBase}}"
+              ],
+              "path": [
+                "DocumentReference"
+              ],
+              "query": [
+                {
+                  "key": "patient",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "category",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "documentreference / searchFhirDocumentReferences"
+          }
+        },
+        {
+          "name": "Search Encounters",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{fhirBase}}/Encounter?patient={{patient}}&date={{date}}",
+              "host": [
+                "{{fhirBase}}"
+              ],
+              "path": [
+                "Encounter"
+              ],
+              "query": [
+                {
+                  "key": "patient",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "date",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "encounter / searchFhirEncounters"
+          }
+        },
+        {
+          "name": "Read Encounter",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{fhirBase}}/Encounter/{{id}}",
+              "host": [
+                "{{fhirBase}}"
+              ],
+              "path": [
+                "Encounter",
+                "{{id}}"
+              ]
+            },
+            "description": "encounter / readFhirEncounter"
+          }
+        },
+        {
+          "name": "Search Immunizations",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{fhirBase}}/Immunization?patient={{patient}}",
+              "host": [
+                "{{fhirBase}}"
+              ],
+              "path": [
+                "Immunization"
+              ],
+              "query": [
+                {
+                  "key": "patient",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "immunization / searchFhirImmunizations"
+          }
+        },
+        {
+          "name": "Search Medication Requests",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{fhirBase}}/MedicationRequest?patient={{patient}}",
+              "host": [
+                "{{fhirBase}}"
+              ],
+              "path": [
+                "MedicationRequest"
+              ],
+              "query": [
+                {
+                  "key": "patient",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "medicationrequest / searchFhirMedicationRequests"
+          }
+        },
+        {
+          "name": "Search Observations",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{fhirBase}}/Observation?patient={{patient}}&category={{category}}&code={{code}}&date={{date}}",
+              "host": [
+                "{{fhirBase}}"
+              ],
+              "path": [
+                "Observation"
+              ],
+              "query": [
+                {
+                  "key": "patient",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "category",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "code",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "date",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "observation / searchFhirObservations"
+          }
+        },
+        {
+          "name": "Search Patients",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{fhirBase}}/Patient?identifier={{identifier}}&family={{family}}&given={{given}}&birthdate={{birthdate}}&_id={{_id}}",
+              "host": [
+                "{{fhirBase}}"
+              ],
+              "path": [
+                "Patient"
+              ],
+              "query": [
+                {
+                  "key": "identifier",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "family",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "given",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "birthdate",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "_id",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "patient / searchFhirPatients"
+          }
+        },
+        {
+          "name": "Read Patient",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{fhirBase}}/Patient/{{id}}",
+              "host": [
+                "{{fhirBase}}"
+              ],
+              "path": [
+                "Patient",
+                "{{id}}"
+              ]
+            },
+            "description": "patient / readFhirPatient"
+          }
+        },
+        {
+          "name": "Search Subscriptions",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{fhirBase}}/Subscription",
+              "host": [
+                "{{fhirBase}}"
+              ],
+              "path": [
+                "Subscription"
+              ]
+            },
+            "description": "subscription / searchSubscriptions"
+          }
+        },
+        {
+          "name": "Create Subscription",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/fhir+json"
+              }
+            ],
+            "url": {
+              "raw": "{{fhirBase}}/Subscription",
+              "host": [
+                "{{fhirBase}}"
+              ],
+              "path": [
+                "Subscription"
+              ]
+            },
+            "description": "subscription / createSubscription",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Read Subscription",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{fhirBase}}/Subscription/{{id}}",
+              "host": [
+                "{{fhirBase}}"
+              ],
+              "path": [
+                "Subscription",
+                "{{id}}"
+              ]
+            },
+            "description": "subscription / readSubscription"
+          }
+        },
+        {
+          "name": "Delete Subscription",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{fhirBase}}/Subscription/{{id}}",
+              "host": [
+                "{{fhirBase}}"
+              ],
+              "path": [
+                "Subscription",
+                "{{id}}"
+              ]
+            },
+            "description": "subscription / deleteSubscription"
+          }
+        },
+        {
+          "name": "Get Subscription Status",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{fhirBase}}/Subscription/{{id}}/$status",
+              "host": [
+                "{{fhirBase}}"
+              ],
+              "path": [
+                "Subscription",
+                "{{id}}",
+                "$status"
+              ]
+            },
+            "description": "subscription / getSubscriptionStatus"
+          }
+        }
+      ]
+    }
+  ]
+}
